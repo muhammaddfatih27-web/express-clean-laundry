@@ -1,2 +1,3 @@
-# express-clean-laundry
-Aplikasi web pemesanan antar-jemput dan cek status cucian berbasis Google Apps Script
+## 🔗 Tautan Demo Aplikasi
+Silakan coba aplikasi langsung melalui tautan berikut:
+👉 **[Buka Web Express Clean Laundry](https://script.google.com/macros/s/AKfycbwr9Me3B7GX2pxSsOgJHIa0BtGPSNEpx3mP8HOb5gs/dev)**
