@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <!-- Memanggil file Style.html -->
+  <?!= include('Style'); ?>
+</head>
+<body>
+
+<div class="app-container">
+  <div class="header">
+    <h2>🧺 Express Clean Laundry</h2>
+    <p>Layanan Antar-Jemput Cucian Praktis</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="bukaTab('booking', this)">Booking Jemput</button>
+    <button class="tab-btn" onclick="bukaTab('tracking', this)">Cek Status Cucian</button>
+  </div>
+
+  <!-- TAB 1: FORM BOOKING -->
+  <div id="tab-booking" class="tab-content active">
+    <div class="form-group">
+      <label>Nama Lengkap *</label>
+      <input type="text" id="nama" placeholder="Contoh: Budi Santoso">
+    </div>
+    
+    <div class="form-group">
+      <label>Nomor WhatsApp *</label>
+      <input type="tel" id="wa" placeholder="Contoh: 081234567890">
+    </div>
+
+    <div class="form-group">
+      <label>Alamat Penjemputan *</label>
+      <textarea id="alamat" placeholder="Nama jalan, nomor rumah, RT/RW, atau patokan"></textarea>
+    </div>
+
+    <div class="form-group">
+      <label>Tanggal Penjemputan *</label>
+      <input type="date" id="tanggal">
+    </div>
+
+    <div class="form-group">
+      <label>Sesi Jam Jemput *</label>
+      <select id="sesi">
+        <option value="Pagi: 09.00 - 12.00">Pagi (09.00 - 12.00)</option>
+        <option value="Siang: 13.00 - 15.00">Siang (13.00 - 15.00)</option>
+        <option value="Sore: 16.00 - 18.00">Sore (16.00 - 18.00)</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Pilih Paket Layanan *</label>
+      <select id="layanan">
+        <option value="Cuci Komplit Reguler (Rp 7.000/kg)">Cuci Komplit Reguler — Rp 7.000/kg</option>
+        <option value="Cuci Komplit Express (Rp 12.000/kg)">Cuci Komplit Express — Rp 12.000/kg</option>
+        <option value="Cuci Setrika Kilat (Rp 18.000/kg)">Cuci Setrika Kilat — Rp 18.000/kg</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Catatan Khusus (Opsional)</label>
+      <input type="text" id="catatan" placeholder="Misal: Pisahkan pakaian luntur">
+    </div>
+
+    <button class="btn-primary" id="btn-submit" onclick="kirimBooking()">Jadwalkan Penjemputan</button>
+
+    <div class="ticket-box" id="ticket-box">
+      <div style="font-size: 13px; color: #388e3c;">Pesanan Berhasil Dibuat! Simpan Kode Order Anda:</div>
+      <div class="ticket-code" id="hasil-kode">LND-0000</div>
+      <div style="font-size: 12px; color: #555;">Kurir kami akan segera menghubungi via WhatsApp.</div>
+    </div>
+  </div>
+
+  <!-- TAB 2: TRACKING STATUS -->
+  <div id="tab-tracking" class="tab-content">
+    <div class="form-group">
+      <label>Masukkan Kode Order atau No. WhatsApp</label>
+      <input type="text" id="keyword" placeholder="Contoh: LND-8492 atau 081234567890">
+    </div>
+    <button class="btn-primary" id="btn-cari" onclick="cariStatus()">Lacak Cucian</button>
+    <div id="hasil-tracking"></div>
+  </div>
+</div>
+
+<script>
+  document.getElementById('tanggal').valueAsDate = new Date();
+
+  window.onload = function() {
+    google.script.run.withSuccessHandler(function(list) {
+      if (list && list.length > 0) {
+        const select = document.getElementById('layanan');
+        select.innerHTML = '';
+        list.forEach(item => {
+          const opt = document.createElement('option');
+          opt.value = item.nama + (item.harga ? ' (' + item.harga + ')' : '');
+          opt.text = item.nama + (item.harga ? ' — ' + item.harga : '');
+          select.appendChild(opt);
+        });
+      }
+    }).getDaftarLayanan();
+  };
+
+  function bukaTab(namaTab, el) {
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + namaTab).classList.add('active');
+    el.classList.add('active');
+  }
+
+  function kirimBooking() {
+    const data = {
+      nama: document.getElementById('nama').value.trim(),
+      wa: document.getElementById('wa').value.trim(),
+      alamat: document.getElementById('alamat').value.trim(),
+      tanggal: document.getElementById('tanggal').value,
+      sesi: document.getElementById('sesi').value,
+      layanan: document.getElementById('layanan').value,
+      catatan: document.getElementById('catatan').value.trim()
+    };
+
+    if (!data.nama || !data.wa || !data.alamat || !data.tanggal) {
+      alert('Mohon lengkapi Nama, Nomor WhatsApp, Alamat, dan Tanggal!');
+      return;
+    }
+
+    const btn = document.getElementById('btn-submit');
+    btn.disabled = true;
+    btn.innerText = 'Memproses jadwal...';
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        btn.disabled = false;
+        btn.innerText = 'Jadwalkan Penjemputan';
+        if (res && res.status === 'sukses') {
+          document.getElementById('hasil-kode').innerText = res.kode;
+          document.getElementById('ticket-box').style.display = 'block';
+          document.getElementById('nama').value = '';
+          document.getElementById('wa').value = '';
+          document.getElementById('alamat').value = '';
+          document.getElementById('catatan').value = '';
+        } else {
+          alert(res ? res.pesan : 'Gagal menyimpan pesanan.');
+        }
+      })
+      .withFailureHandler(function(err) {
+        btn.disabled = false;
+        btn.innerText = 'Jadwalkan Penjemputan';
+        alert('Error sistem: ' + err.message);
+      })
+      .buatPesananLaundry(data);
+  }
+
+  function cariStatus() {
+    const keyword = document.getElementById('keyword').value.trim();
+    if (!keyword) {
+      alert('Masukkan Kode Order atau Nomor WhatsApp!');
+      return;
+    }
+
+    const btn = document.getElementById('btn-cari');
+    const container = document.getElementById('hasil-tracking');
+    btn.disabled = true;
+    btn.innerText = 'Mencari data...';
+    container.innerHTML = '';
+
+    google.script.run
+      .withSuccessHandler(function(list) {
+        btn.disabled = false;
+        btn.innerText = 'Lacak Cucian';
+
+        if (!list || list.length === 0) {
+          container.innerHTML = '<p style="text-align:center; color:#e74c3c; margin-top:15px;">Data pesanan tidak ditemukan.</p>';
+          return;
+        }
+
+        list.forEach(item => {
+          container.innerHTML += `
+            <div class="status-card">
+              <div class="status-header">
+                <strong>${item.kode}</strong>
+                <span class="badge">${item.status}</span>
+              </div>
+              <div class="detail-row"><span>Pelanggan:</span><strong>${item.nama}</strong></div>
+              <div class="detail-row"><span>Waktu Order:</span><span>${item.waktu}</span></div>
+              <div class="detail-row"><span>Layanan:</span><span>${item.layanan}</span></div>
+              <div class="detail-row"><span>Berat/Jumlah:</span><strong>${item.berat}</strong></div>
+              <div class="detail-row"><span>Total Tagihan:</span><strong style="color:#0288d1;">${item.tagihan}</strong></div>
+            </div>
+          `;
+        });
+      })
+      .withFailureHandler(function(err) {
+        btn.disabled = false;
+        btn.innerText = 'Lacak Cucian';
+        alert('Gagal mencari data: ' + err.message);
+      })
+      .lacakPesanan(keyword);
+  }
+</script>
+
+</body>
+</html>
